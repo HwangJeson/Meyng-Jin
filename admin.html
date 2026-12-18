@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>명진약국 상담 관리 (약사용)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --brand:#0f6b55; --brand-d:#0b5545; --brand-l:#e4f2ec; --brand-xl:#f2f9f6; --brand-line:#b7d9cb;
+    --cta:linear-gradient(180deg,#1b8c70,#0c5b49);
+    --bg:#f5f3f0; --ink:#1c2a33; --sub:#6b7570; --line:#e3e0dc; --warn:#b4472f; --amber:#a86a00;
+    --font:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px}
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+  header b{font-size:17px} header b em{font-style:normal;color:var(--brand)}
+  header .sp{flex:1}
+  button{font-family:inherit}
+  .lnk{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:0;min-height:calc(100vh - 52px)}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} .layout.case #listPane{display:none} .layout:not(.case) #casePane{display:none} }
+  #listPane{border-right:1px solid var(--line);background:#fff;overflow:auto;max-height:calc(100vh - 52px)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+  .tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
+  .tab.on{border-color:var(--brand);background:var(--brand-xl);color:var(--brand-d);font-weight:800}
+  .item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:hover,.item.on{background:var(--brand-xl)}
+  .item .r1{display:flex;align-items:center;gap:6px}
+  .item .nm{font-weight:800;font-size:15.5px}
+  .item .dot{width:9px;height:9px;border-radius:50%;background:#e0453a;display:inline-block}
+  .item .r2{font-size:12.5px;color:var(--sub);margin-top:3px}
+  .badge{font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 7px;background:#eceae7;color:#555;white-space:nowrap}
+  .badge.wait{background:#fde8e3;color:#b4472f} .badge.talk{background:#e6effd;color:#2457a6}
+  .badge.pay{background:#fff1d6;color:#8a5a00} .badge.pack{background:var(--brand-l);color:var(--brand-d)} .badge.done{background:#e9e9e9;color:#666}
+  .warnTag{font-size:11.5px;font-weight:800;color:#8a5a00}
+  #casePane{padding:16px;overflow:auto;max-height:calc(100vh - 52px)}
+  .empty{color:var(--sub);text-align:center;padding:60px 20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:1200px){ .grid2{grid-template-columns:1fr} }
+  .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+  .box h3{margin:0 0 10px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:14px;line-height:1.5}
+  .kv dt{color:var(--sub)} .kv dd{margin:0;white-space:pre-wrap;word-break:break-word}
+  .alert{background:#fff8ec;border:1px solid #f1d49a;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;line-height:1.55}
+  .alert b{color:#8a5a00}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .acts a,.acts button{font-size:13.5px;font-weight:700;border:1.5px solid var(--brand);color:var(--brand);background:#fff;border-radius:999px;padding:7px 12px;text-decoration:none;cursor:pointer}
+  .thread{max-height:440px;overflow:auto;padding:4px 2px;display:flex;flex-direction:column;gap:6px}
+  .m{max-width:88%;padding:8px 11px;border-radius:13px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .m small{display:block;font-size:11px;color:#8b928f;margin-bottom:2px}
+  .m.c{background:#fff;border:1px solid var(--line);align-self:flex-start}
+  .m.p{background:var(--brand);color:#fff;align-self:flex-end} .m.p small{color:#d6eee5}
+  .m.r{background:#fff8ec;border:1px dashed #e3c37f;align-self:center;max-width:96%}
+  .m.s{background:transparent;color:var(--sub);font-size:12.5px;align-self:center}
+  textarea,input,select{width:100%;padding:10px 12px;border:1px solid #d9dedb;border-radius:10px;font-size:15px;font-family:inherit;color:var(--ink);background:#fff}
+  textarea{min-height:70px;resize:vertical;line-height:1.45}
+  .row{display:flex;gap:8px;align-items:center}
+  .row > *{flex:1}
+  .go{border:0;background:var(--cta);color:#fff;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:800;cursor:pointer;flex:0 0 auto}
+  .go:disabled{background:#a9c9bd}
+  .sub{font-size:12.5px;color:var(--sub);margin:4px 0 8px}
+  .stBtns{display:flex;gap:6px;flex-wrap:wrap}
+  .stBtns button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;cursor:pointer}
+  .stBtns button.cur{border-color:var(--brand);background:var(--brand-xl);color:var(--brand-d)}
+  .login{max-width:360px;margin:16vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}
+  .login h2{margin:0 0 6px} .login p{color:var(--sub);font-size:14px;margin:0 0 14px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2a33;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="loginView" class="login" style="display:none">
+  <h2>약사 로그인</h2>
+  <p>구글시트 메뉴 <b>구독관리 → ④ 약사용 화면 비밀번호 정하기</b>에서 정한 비밀번호를 입력하세요.</p>
+  <input type="password" id="keyIn" placeholder="비밀번호" autocomplete="current-password">
+  <div class="sub" id="loginErr" style="color:var(--warn)"></div>
+  <button class="go" id="loginBtn" style="width:100%">들어가기</button>
+</div>
+
+<div id="mainView" style="display:none">
+  <header>
+    <button class="lnk" id="backBtn" style="display:none">← 목록</button>
+    <b>명진약국 <em>상담 관리</em></b>
+    <span class="sp"></span>
+    <button class="lnk" id="refreshBtn">새로고침</button>
+    <button class="lnk" id="logoutBtn">로그아웃</button>
+  </header>
+  <div class="layout" id="layout">
+    <aside id="listPane">
+      <div class="tabs" id="tabs"></div>
+      <div id="list"><div class="empty">불러오는 중…</div></div>
+    </aside>
+    <section id="casePane"><div class="empty">왼쪽에서 상담을 골라 주세요.</div></section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyPZmvIqWjap1sOwyXBQU3B3UsYchVbq-XHKD407jj_Ik4dzh3aLSdg5yq0Cs-pBYcL/exec",
+  pharmacy: "명진약국",
+  pollSec: 15
+};
+</script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+  let KEY = ""; try { KEY = sessionStorage.getItem("mj_admin") || localStorage.getItem("mj_admin") || ""; } catch (_) {}
+  let LIST = [], CUR = null, TAB = "진행중";
+
+  const TABS = {
+    "진행중": s => !["발송완료", "해지"].includes(s),
+    "상담대기": s => s === "상담대기",
+    "상담·확인": s => ["상담중", "구성확인대기"].includes(s),
+    "결제": s => ["결제요청", "입금확인대기"].includes(s),
+    "소분·발송": s => ["입금확인", "소분·검수완료"].includes(s),
+    "완료": s => ["발송완료", "해지"].includes(s),
+    "전체": () => true
+  };
+  const badgeCls = s => ({ "상담대기": "wait", "상담중": "talk", "구성확인대기": "talk", "결제요청": "pay", "입금확인대기": "pay",
+                           "입금확인": "pack", "소분·검수완료": "pack", "발송완료": "done", "해지": "done" }[s] || "");
+
+  async function api(body){
+    const r = await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ key: KEY }, body)) });
+    const d = await r.json();
+    if (!d.ok && d.error === "admin") { logout("비밀번호가 맞지 않아요."); throw new Error("admin"); }
+    return d;
+  }
+  function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); }
+
+  // ----- 로그인 -----
+  function logout(msg){
+    KEY = ""; try { sessionStorage.removeItem("mj_admin"); localStorage.removeItem("mj_admin"); } catch (_) {}
+    $("#mainView").style.display = "none"; $("#loginView").style.display = "block"; $("#loginErr").textContent = msg || "";
+  }
+  $("#loginBtn").onclick = async () => {
+    KEY = $("#keyIn").value.trim(); if (!KEY) return;
+    try {
+      const d = await api({ action: "a_list" });
+      if (d.ok) { try { localStorage.setItem("mj_admin", KEY); } catch (_) {} start(d); }
+    } catch (e) { if (e.message !== "admin") $("#loginErr").textContent = "연결에 실패했어요. 웹 앱 주소를 확인해 주세요."; }
+  };
+  $("#keyIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#loginBtn").click(); });
+  $("#logoutBtn").onclick = () => logout("");
+
+  // ----- 목록 -----
+  function start(d){
+    $("#loginView").style.display = "none"; $("#mainView").style.display = "block";
+    renderList(d.list);
+  }
+  async function loadList(){ try { const d = await api({ action: "a_list" }); if (d.ok) renderList(d.list); } catch (_) {} }
+  function renderList(list){
+    LIST = list;
+    $("#tabs").innerHTML = Object.keys(TABS).map(t => {
+      const n = list.filter(x => TABS[t](x.status)).length;
+      return `<button class="tab${t === TAB ? " on" : ""}" data-t="${t}">${t} ${n}</button>`;
+    }).join("");
+    const rows = list.filter(x => TABS[TAB](x.status));
+    $("#list").innerHTML = rows.length ? rows.map(x => `
+      <div class="item${CUR && CUR.code === x.code ? " on" : ""}" data-c="${esc(x.code)}">
+        <div class="r1">${x.unread ? '<span class="dot" title="고객 새 메시지"></span>' : ""}<span class="nm">${esc(x.name)}</span>
+          <span class="badge ${badgeCls(x.status)}">${esc(x.status)}</span>${x.precheck ? '<span class="warnTag">⚠ 확인</span>' : ""}</div>
+        <div class="r2">${esc(x.code)} · ${esc(x.date)} · 희망 ${esc(x.way || "-")}</div>
+        <div class="r2">${esc(x.concerns || "")}</div>
+      </div>`).join("") : '<div class="empty">해당하는 상담이 없어요.</div>';
+  }
+  $("#tabs").onclick = e => { const t = e.target.closest(".tab"); if (t) { TAB = t.dataset.t; renderList(LIST); } };
+  $("#list").onclick = e => { const it = e.target.closest(".item"); if (it) openCase(it.dataset.c); };
+
+  // ----- 상담 화면 -----
+  async function openCase(code){
+    $("#layout").classList.add("case"); $("#backBtn").style.display = "";
+    $("#casePane").innerHTML = '<div class="empty">불러오는 중…</div>';
+    try { const d = await api({ action: "a_case", code }); if (d.ok) renderCase(d); } catch (_) {}
+  }
+  $("#backBtn").onclick = () => { $("#layout").classList.remove("case"); $("#backBtn").style.display = "none"; CUR = null; loadList(); };
+
+  function chatUrl(r){ return new URL("chat.html?c=" + encodeURIComponent(r["신청번호"]) + "&k=" + encodeURIComponent(r["상담키"]), location.href).href; }
+
+  function renderCase(d, keepInputs){
+    const prevCode = CUR && CUR.code;
+    const saved = keepInputs && prevCode === d.code ? {
+      reply: $("#reply") && $("#reply").value, memo: $("#memoTx") && $("#memoTx").value,
+      items: $("#pItems") && $("#pItems").value, amt: $("#pAmt") && $("#pAmt").value, pack: $("#packTx") && $("#packTx").value,
+      inv: $("#invTx") && $("#invTx").value } : null;
+    CUR = d; const r = d.row;
+    const url = chatUrl(r), phone = String(r["연락처"] || "");
+    const smsBody = `[${CONFIG.pharmacy}] ${r["이름"]}님, 맞춤영양제 상담 신청 감사합니다. 아래 상담방에서 약사와 대화하실 수 있어요.\n${url}`;
+    const sms = `sms:${phone.replace(/\D/g, "")}?body=${encodeURIComponent(smsBody)}`;
+    const msgs = d.messages.map(m => {
+      const cls = m.from === "고객" ? "c" : m.from === "약사" ? "p" : m.from === "약사 기록" ? "r" : "s";
+      const head = m.from === "약사 기록" ? `📝 ${m.ch} 상담 기록` : m.from === "기록" ? `${m.ch}` : m.from;
+      return `<div class="m ${cls}"><small>${esc(head)} · ${esc(m.t)}</small>${esc(m.text)}</div>`;
+    }).join("") || '<div class="empty" style="padding:20px">아직 대화가 없어요.</div>';
+    const st = d.status;
+
+    $("#casePane").innerHTML = `
+      <div class="grid2">
+        <div>
+          <div class="box">
+            <h3>${esc(r["이름"])} <span class="badge ${badgeCls(st)}">${esc(st)}</span></h3>
+            <dl class="kv">
+              <dt>신청번호</dt><dd>${esc(r["신청번호"])} · ${esc(r["접수일시"])}</dd>
+              <dt>연락처</dt><dd>${esc(phone)}</dd>
+              <dt>희망 상담</dt><dd>${esc(r["상담희망방법"] || "-")} / ${esc(r["상담가능시간"] || "-")}</dd>
+              <dt>배송지</dt><dd>(${esc(r["우편번호"])}) ${esc(r["주소"])} ${esc(r["상세주소"])}${r["배송요청"] ? "\n요청: " + esc(r["배송요청"]) : ""}</dd>
+              <dt>동의</dt><dd>개인정보 ${esc(r["개인정보동의"] || "-")}\n건강정보 ${esc(r["건강정보동의"] || "-")}</dd>
+            </dl>
+            <div class="acts">
+              <a href="tel:${esc(phone.replace(/\D/g, ""))}">📞 전화</a>
+              <a href="${esc(sms)}">✉️ 상담방 링크 문자</a>
+              <button id="copyUrl">상담방 주소 복사</button>
+              <a href="${esc(url)}" target="_blank" rel="noopener">고객 화면 보기</a>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3>🩺 건강 설문</h3>
+            ${r["사전검토메모"] ? `<div class="alert"><b>⚠ 사전 검토 (성분 중복·복용약)</b>\n${esc(r["사전검토메모"])}</div><div style="height:10px"></div>` : ""}
+            <dl class="kv">
+              <dt>복용약</dt><dd>${esc(r["복용약"] || "-")}</dd>
+              <dt>관심 영역</dt><dd>${esc(r["관심영역"] || "-")}</dd>
+              <dt>세부 증상</dt><dd>${esc(r["세부증상"] || "-")}</dd>
+              <dt>한마디</dt><dd>${esc(r["약사에게한마디"] || "-")}</dd>
+              <dt>원료 메모</dt><dd>${esc(r["추천원료메모"] || "-")}</dd>
+              <dt>AI 추천</dt><dd>${esc(r["구성"])} · ${esc(r["기간(일)"])}일분 · 예상 ${won(r["예상금액"])}\n${esc(r["AI추천구성"] || "")}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div>
+          <div class="box">
+            <h3>💬 상담방 대화 · 상담 기록</h3>
+            <div class="thread" id="thread">${msgs}</div>
+            <div class="sub">고객에게 보내기 (상담방에 표시)</div>
+            <div class="row"><textarea id="reply" placeholder="고객에게 보낼 메시지"></textarea><button class="go" id="sendBtn">보내기</button></div>
+            <div class="sub" style="margin-top:12px">📝 전화·문자·대면 상담 기록 (고객에게는 보이지 않음)</div>
+            <div class="row" style="align-items:flex-start">
+              <select id="memoCh" style="flex:0 0 96px"><option>전화</option><option>문자</option><option>대면</option><option>화상</option></select>
+              <textarea id="memoTx" placeholder="예) 혈압약(아모디핀) 복용 확인 — 감초 들어간 제품 제외하기로 함"></textarea>
+              <button class="go" id="memoBtn">기록</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3>📋 최종 구성 안내 (약사 결정)</h3>
+            <textarea id="pItems" style="min-height:110px">${esc(r["최종구성"] || r["AI추천구성"] || "")}</textarea>
+            <div class="row" style="margin-top:8px">
+              <select id="pDays"><option value="30">30일분</option><option value="60">60일분</option></select>
+              <input id="pAmt" inputmode="numeric" placeholder="최종 금액 (택배비 포함)" value="${esc(r["최종금액"] || r["예상금액"] || "")}">
+              <button class="go" id="proposeBtn">고객에게 보내기</button>
+            </div>
+            <div class="sub">보내면 상담방에 구성·금액 카드가 뜨고, 고객이 [이 구성으로 진행]을 누르면 입금 안내가 나갑니다.</div>
+          </div>
+
+          <div class="box">
+            <h3>📦 진행 상태 · 소분 기록</h3>
+            <div class="stBtns" id="stBtns">
+              ${["결제요청", "입금확인", "소분·검수완료", "발송완료", "해지"].map(s => `<button data-s="${s}" class="${s === st ? "cur" : ""}">${s}</button>`).join("")}
+            </div>
+            <div class="sub" style="margin-top:12px">소분·검수 기록 (제품별 로트번호·소비기한·검수 메모)</div>
+            <div class="row" style="align-items:flex-start">
+              <textarea id="packTx" placeholder="예) 루테인미니 LOT A2311 / 소비기한 2028-03 / 30포 소분, 약사 검수 완료"></textarea>
+              <button class="go" id="packBtn">기록</button>
+            </div>
+            ${r["소분기록"] ? `<div class="alert" style="background:var(--brand-xl);border-color:var(--brand-line);margin-top:8px">${esc(r["소분기록"])}</div>` : ""}
+            <div class="sub" style="margin-top:12px">발송완료 시 송장번호</div>
+            <input id="invTx" placeholder="송장번호" value="${esc(r["송장번호"] || "")}">
+            ${r["입금자명"] ? `<div class="sub" style="margin-top:10px">💳 입금자명 <b>${esc(r["입금자명"])}</b> · 현금영수증 ${esc(r["현금영수증"] || "-")} ${esc(r["현금영수증번호"] || "")}</div>` : ""}
+          </div>
+        </div>
+      </div>`;
+    $("#pDays").value = String(r["기간(일)"] || 30);
+    if (saved) { $("#reply").value = saved.reply || ""; $("#memoTx").value = saved.memo || ""; $("#pItems").value = saved.items; $("#pAmt").value = saved.amt; $("#packTx").value = saved.pack || ""; $("#invTx").value = saved.inv || ""; }
+    const th = $("#thread"); th.scrollTop = th.scrollHeight;
+    bindCase();
+    renderList(LIST.map(x => x.code === d.code ? Object.assign({}, x, { status: d.status, unread: false }) : x));
+  }
+
+  function bindCase(){
+    const code = CUR.code;
+    const run = async (btn, body, ok) => {
+      btn.disabled = true;
+      try { const d = await api(Object.assign({ code }, body)); if (d.ok) { renderCase(d); toast(ok); } else toast("실패: " + (d.error || "")); }
+      catch (e) { if (e.message !== "admin") toast("연결 실패"); }
+      btn.disabled = false;
+    };
+    $("#copyUrl").onclick = () => { const u = chatUrl(CUR.row); navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast("복사했어요")) : prompt("상담방 주소", u); };
+    $("#sendBtn").onclick = e => { const t = $("#reply").value.trim(); if (t) run(e.target, { action: "a_send", text: t }, "보냈어요"); };
+    $("#memoBtn").onclick = e => { const t = $("#memoTx").value.trim(); if (t) run(e.target, { action: "a_memo", channel: $("#memoCh").value, text: t }, "기록했어요"); };
+    $("#proposeBtn").onclick = e => {
+      const items = $("#pItems").value.trim(), amount = Number($("#pAmt").value.replace(/\D/g, ""));
+      if (!items || !amount) { toast("구성과 금액을 입력하세요"); return; }
+      if (confirm(`고객에게 최종 구성을 보낼까요?\n\n${items}\n\n${won(amount)} (${$("#pDays").value}일분)`))
+        run(e.target, { action: "a_propose", items, amount, days: Number($("#pDays").value) }, "구성을 보냈어요");
+    };
+    $("#packBtn").onclick = e => { const t = $("#packTx").value.trim(); if (t) run(e.target, { action: "a_pack", note: t }, "소분 기록 저장"); };
+    $("#stBtns").onclick = e => {
+      const b = e.target.closest("button[data-s]"); if (!b) return;
+      const s = b.dataset.s, inv = $("#invTx").value.trim();
+      if (s === "발송완료" && !inv && !confirm("송장번호 없이 발송완료로 바꿀까요?")) return;
+      if (s === "해지" && !confirm("이 상담을 해지(종료)로 바꿀까요?")) return;
+      run(b, { action: "a_status", status: s, invoice: inv }, s + " 처리");
+    };
+  }
+
+  // ----- 자동 새로고침 -----
+  $("#refreshBtn").onclick = () => { loadList(); if (CUR) openCase(CUR.code); };
+  setInterval(async () => {
+    if (!KEY || document.hidden) return;
+    loadList();
+    if (CUR) { try { const d = await api({ action: "a_case", code: CUR.code }); if (d.ok && CUR && d.code === CUR.code && (d.messages.length !== CUR.messages.length || d.status !== CUR.status)) renderCase(d, true); } catch (_) {} }
+  }, CONFIG.pollSec * 1000);
+
+  // 시작
+  if (KEY) api({ action: "a_list" }).then(d => d.ok && start(d)).catch(() => logout(""));
+  else logout("");
+})();
+</script>
+</body>
+</html>
