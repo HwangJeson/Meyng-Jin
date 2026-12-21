@@ -114,7 +114,11 @@ const CONFIG = {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
   const q = new URLSearchParams(location.search);
-  const code = q.get("c") || "", k = q.get("k") || "";
+  // 주소 형식: chat.html?r=신청번호_상담키  ('&'가 문자에서 잘리는 문제 때문에 한 덩어리로)
+  //  예전 형식 chat.html?c=신청번호&k=상담키 도 계속 열림
+  let code = q.get("c") || "", k = q.get("k") || "";
+  const rr = q.get("r") || (location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : "");
+  if (rr && rr.includes("_")) { const i = rr.indexOf("_"); code = rr.slice(0, i); k = rr.slice(i + 1); }
   $("#telLink").href = "tel:" + CONFIG.tel.replace(/\D/g, "");
   $("#codeTx").textContent = code ? "신청번호 " + code : "";
 

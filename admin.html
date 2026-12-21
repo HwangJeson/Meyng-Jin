@@ -224,6 +224,7 @@ const CONFIG = {
       <div class="nb">
         <a class="sendSms" href="${esc(smsHref(phone, body))}">📱 문자 앱으로 보내기</a>
         <button type="button" class="copySms" id="copySms">문자 내용 복사</button>
+        ${navigator.share ? `<button type="button" class="copySms" id="shareSms">💬 카톡 등으로 공유</button>` : ""}
         <button type="button" class="doneSms" id="doneSms">보냈어요</button>
       </div>
       ${IS_MOBILE ? "" : `<div class="qrWrap"><div class="qr" id="smsQr"></div><div>PC에서는 문자 앱이 안 열릴 수 있어요.<br><b>약국 휴대폰 카메라로 이 QR을 찍으면</b><br>번호와 내용이 채워진 문자 화면이 열려요.</div></div>`}
@@ -243,6 +244,11 @@ const CONFIG = {
       } catch (_) { box.remove(); }
       toast("문자 발송을 기록했어요");
     };
+    const sh = $("#shareSms");
+    if (sh) sh.onclick = async () => {
+      // 휴대폰 공유 창 → 카카오톡 선택 → 고객 대화방 선택
+      try { await navigator.share({ text: body }); } catch (_) {}
+    };
     $("#copySms").onclick = () => { navigator.clipboard ? navigator.clipboard.writeText(body).then(() => toast("복사했어요")) : prompt("문자 내용", body); };
     const q = $("#smsQr");
     if (q && window.qrcode) {
@@ -254,7 +260,7 @@ const CONFIG = {
     } else if (q) q.parentNode.style.display = "none";
   }
 
-  function chatUrl(r){ return new URL("chat.html?c=" + encodeURIComponent(r["신청번호"]) + "&k=" + encodeURIComponent(r["상담키"]), location.href).href; }
+  function chatUrl(r){ return new URL("chat.html?r=" + r["신청번호"] + "_" + r["상담키"], location.href).href; }   // '&' 없이 한 덩어리 (문자에서 잘리지 않게)
 
   function renderCase(d, keepInputs){
     const prevCode = CUR && CUR.code;

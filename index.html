@@ -1673,7 +1673,7 @@ const CONFIG = {
     }
   });
 
-  function chatUrl(code, k){ return new URL("chat.html?c=" + encodeURIComponent(code) + "&k=" + encodeURIComponent(k), location.href).href; }
+  function chatUrl(code, k){ return new URL("chat.html?r=" + code + "_" + k, location.href).href; }   // '&' 없이 한 덩어리 (문자에서 잘리지 않게)
   function showDone(p){
     $("#form").style.display = "none";
     $("#applySteps").innerHTML = '<i class="on"></i><span class="on"></span><i class="on"></i><span class="on"></span><i class="on"></i><span class="on"></span><i class="on"></i><span class="on"></span><i class="on"></i>';
