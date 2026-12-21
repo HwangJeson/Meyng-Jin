@@ -89,7 +89,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <body>
 <div id="loginView" class="login" style="display:none">
   <h2>약사 로그인</h2>
-  <p>구글시트 메뉴 <b>구독관리 → ④ 약사용 화면 비밀번호 정하기</b>에서 정한 비밀번호를 입력하세요.</p>
+  <p>구글시트 메뉴 <b>구독관리 → ④ 약사용 화면 비밀번호 정하기</b>에서 정한 비밀번호를 입력하세요. 10번 틀리면 10분간 잠깁니다.</p>
   <input type="password" id="keyIn" placeholder="비밀번호" autocomplete="current-password">
   <div class="sub" id="loginErr" style="color:var(--warn)"></div>
   <button class="go" id="loginBtn" style="width:100%">들어가기</button>
@@ -145,6 +145,7 @@ const CONFIG = {
       body: JSON.stringify(Object.assign({ key: KEY }, body)) });
     const d = await r.json();
     if (!d.ok && d.error === "admin") { logout("비밀번호가 맞지 않아요."); throw new Error("admin"); }
+    if (!d.ok && d.error === "locked") { logout("비밀번호를 여러 번 틀려 10분간 잠겼어요. 잠시 후 다시 시도해 주세요."); throw new Error("admin"); }
     return d;
   }
   function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); }
