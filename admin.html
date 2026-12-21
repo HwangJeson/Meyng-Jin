@@ -169,7 +169,13 @@ const CONFIG = {
   function start(d){
     $("#loginView").style.display = "none"; $("#mainView").style.display = "block";
     renderList(d.list);
+    const want = decodeURIComponent(location.hash.slice(1));
+    if (want && d.list.some(x => x.code === want)) { TAB = "전체"; renderList(d.list); openCase(want); }
   }
+  window.addEventListener("hashchange", () => {
+    const want = decodeURIComponent(location.hash.slice(1));
+    if (KEY && want && (!CUR || CUR.code !== want)) openCase(want);
+  });
   async function loadList(){ try { const d = await api({ action: "a_list" }); if (d.ok) renderList(d.list); } catch (_) {} }
   function renderList(list){
     LIST = list;
@@ -191,11 +197,12 @@ const CONFIG = {
 
   // ----- 상담 화면 -----
   async function openCase(code){
+    if (location.hash.slice(1) !== code) history.replaceState(null, "", "#" + code);   // 이 주소를 즐겨찾기하면 이 고객이 바로 열림
     $("#layout").classList.add("case"); $("#backBtn").style.display = "";
     $("#casePane").innerHTML = '<div class="empty">불러오는 중…</div>';
     try { const d = await api({ action: "a_case", code }); if (d.ok) renderCase(d); } catch (_) {}
   }
-  $("#backBtn").onclick = () => { $("#layout").classList.remove("case"); $("#backBtn").style.display = "none"; CUR = null; loadList(); };
+  $("#backBtn").onclick = () => { $("#layout").classList.remove("case"); $("#backBtn").style.display = "none"; CUR = null; history.replaceState(null, "", location.pathname); loadList(); };
 
   // ----- 고객에게 보낼 알림 문자 -----
   const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -294,6 +301,7 @@ const CONFIG = {
               <button id="linkSms">✉️ 상담방 링크 문자</button>
               <button id="copyUrl">상담방 주소 복사</button>
               <a href="${esc(url)}" target="_blank" rel="noopener">고객 화면 보기</a>
+              <button id="printRec">📄 상담 기록 인쇄</button>
             </div>
           </div>
 
@@ -373,6 +381,7 @@ const CONFIG = {
       catch (e) { if (e.message !== "admin") toast("연결 실패"); }
       btn.disabled = false;
     };
+    $("#printRec").onclick = () => printRecord(CUR);
     $("#copyUrl").onclick = () => { const u = chatUrl(CUR.row); navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast("복사했어요")) : prompt("상담방 주소", u); };
     $("#sendBtn").onclick = e => { const t = $("#reply").value.trim(); if (t) run(e.target, { action: "a_send", text: t }, "보냈어요", { kind: "reply" }); };
     $("#smsQuick").onclick = () => { NOTIFY = { code, kind: "reply" }; renderCase(CUR); };
@@ -393,6 +402,35 @@ const CONFIG = {
       if (s === "해지" && !confirm("이 상담을 해지(종료)로 바꿀까요?")) return;
       run(b, { action: "a_status", status: s, invoice: inv }, s + " 처리", s === "해지" ? null : { kind: s, extra: inv });
     };
+  }
+
+  // ----- 상담 기록지 (인쇄·PDF 저장) -----
+  function printRecord(d){
+    const r = d.row, e = esc;
+    const tag = m => m.from === "고객" ? "고객" : m.from === "약사" ? "약사 → 고객" : m.from === "약사 기록" ? "약사 기록(" + m.ch + ")" : m.ch;
+    const rows = d.messages.map(m => `<tr><td class="t">${e(m.t)}</td><td class="w">${e(tag(m))}</td><td>${e(m.text).replace(/\n/g, "<br>")}</td></tr>`).join("");
+    const kv = (k, v) => `<tr><th>${e(k)}</th><td>${e(v == null || v === "" ? "-" : v).replace(/\n/g, "<br>")}</td></tr>`;
+    const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>상담기록 ${e(r["신청번호"])} ${e(r["이름"])}</title>
+      <style>body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d2a22;margin:28px;font-size:13px}
+      h1{font-size:20px;margin:0 0 4px} .sub{color:#666;margin-bottom:16px} h2{font-size:15px;margin:22px 0 8px;border-bottom:2px solid #1f4a2e;padding-bottom:4px}
+      table{width:100%;border-collapse:collapse} th,td{border:1px solid #ddd;padding:6px 8px;vertical-align:top;text-align:left}
+      th{width:120px;background:#f3f5ec;font-weight:700} .t{width:118px;white-space:nowrap;color:#555} .w{width:120px;white-space:nowrap;font-weight:700}
+      .warn{background:#fff8ec} @media print{body{margin:12mm} button{display:none}}</style></head><body>
+      <button onclick="print()" style="float:right;padding:8px 14px;font-size:14px">인쇄 / PDF 저장</button>
+      <h1>${e(CONFIG.pharmacy)} 맞춤영양제 상담 기록</h1>
+      <div class="sub">신청번호 ${e(r["신청번호"])} · 출력 ${e(new Date().toLocaleString("ko-KR"))} · 상태 ${e(d.status)}</div>
+      <h2>1. 고객·동의</h2><table>${kv("이름", r["이름"])}${kv("연락처", r["연락처"])}${kv("배송지", "(" + r["우편번호"] + ") " + r["주소"] + " " + r["상세주소"])}
+        ${kv("개인정보 동의", r["개인정보동의"])}${kv("건강정보 동의", r["건강정보동의"])}${kv("이용안내 동의", r["이용안내동의"])}${kv("마케팅 동의", r["마케팅동의"])}${kv("접수 일시", r["접수일시"])}</table>
+      <h2>2. 건강 설문·사전 검토</h2><table>${kv("복용약", r["복용약"])}${kv("관심 영역", r["관심영역"])}${kv("세부 증상", r["세부증상"])}${kv("약사에게 한마디", r["약사에게한마디"])}
+        <tr class="warn"><th>사전 검토</th><td>${e(r["사전검토메모"] || "-").replace(/\n/g, "<br>")}</td></tr>${kv("AI 추천 후보", r["AI추천구성"])}</table>
+      <h2>3. 상담 내용 (상담방·전화·문자·대면)</h2><table><tr><th class="t">시각</th><th class="w">구분</th><th>내용</th></tr>${rows || '<tr><td colspan="3">기록 없음</td></tr>'}</table>
+      <h2>4. 최종 구성·결제</h2><table>${kv("최종 구성", r["최종구성"])}${kv("최종 금액", r["최종금액"] ? won(r["최종금액"]) : "")}${kv("기간", r["기간(일)"] ? r["기간(일)"] + "일분" : "")}
+        ${kv("입금자명", r["입금자명"])}${kv("현금영수증", (r["현금영수증"] || "") + " " + (r["현금영수증번호"] || ""))}</table>
+      <h2>5. 소분·검수·발송</h2><table>${kv("소분·검수 기록", r["소분기록"])}${kv("발송일", r["발송일"])}${kv("송장번호", r["송장번호"])}${kv("다음 연락 예정일", r["연락예정일"])}</table>
+      </body></html>`;
+    const w = window.open("", "_blank");
+    if (!w) { toast("팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요."); return; }
+    w.document.open(); w.document.write(html); w.document.close();
   }
 
   // ----- 자동 새로고침 -----
