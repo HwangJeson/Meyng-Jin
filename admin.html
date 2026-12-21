@@ -302,6 +302,7 @@ const CONFIG = {
               <button id="copyUrl">상담방 주소 복사</button>
               <a href="${esc(url)}" target="_blank" rel="noopener">고객 화면 보기</a>
               <button id="printRec">📄 상담 기록 인쇄</button>
+              <a href="https://desk.channel.io/" target="_blank" rel="noopener">💬 채널톡에서 대화</a>
             </div>
           </div>
 
@@ -324,7 +325,7 @@ const CONFIG = {
             <h3>💬 상담방 대화 · 상담 기록</h3>
             ${notifyBox(r)}
             <div class="thread" id="thread">${msgs}</div>
-            <div class="sub">고객에게 보내기 (상담방에 표시)</div>
+            <div class="sub">고객 상담 페이지에 안내 남기기 (채팅은 채널톡에서 · 중요한 결정은 아래 상담 기록에 요약해 두세요)</div>
             <div class="row"><textarea id="reply" placeholder="고객에게 보낼 메시지"></textarea><div style="display:flex;flex-direction:column;gap:6px;flex:0 0 auto"><button class="go" id="sendBtn">보내기</button><button class="lnk smsQuick" id="smsQuick" title="고객에게 답장 알림 문자">✉️ 알림 문자</button></div></div>
             <div class="sub" style="margin-top:12px">📝 전화·문자·대면 상담 기록 (고객에게는 보이지 않음)</div>
             <div class="row" style="align-items:flex-start">
