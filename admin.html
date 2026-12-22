@@ -65,6 +65,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .go{border:0;background:var(--cta);color:#fff;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:800;cursor:pointer;flex:0 0 auto}
   .go:disabled{background:#a9c9bd}
   .sub{font-size:12.5px;color:var(--sub);margin:4px 0 8px}
+  .pi{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .pi.off{opacity:.45;background:#fafafa}
+  .pi .ck{flex:0 0 auto;padding-top:2px}
+  .pi .ck input{width:20px;height:20px;accent-color:var(--brand);cursor:pointer}
+  .pi .pm{flex:1;min-width:0}
+  .pi .pm b{font-size:15px;display:block}
+  .pi .pm small{display:block;color:var(--sub);font-size:12px;margin:2px 0 6px;line-height:1.35}
+  .pi .pf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--sub)}
+  .pi .pf select{width:auto;padding:5px 6px;font-size:14px}
+  .pi .pf input{padding:5px 8px;font-size:14px}
+  .pi .pf .w{width:118px}
+  .pi .pf .h{flex:1;min-width:150px}
+  .pi .pp{flex:0 0 auto;text-align:right;font-size:13px;color:var(--sub);min-width:76px}
+  .pi .pp b{display:block;font-size:15px;color:var(--ink)}
+  .pi .del{border:0;background:none;color:#aaa;font-size:18px;cursor:pointer;padding:0 0 0 4px;flex:0 0 auto}
+  .addP{width:100%;border:1.5px dashed var(--brand-line);background:var(--brand-xl);color:var(--brand);border-radius:12px;padding:11px;font-weight:800;font-size:15px;cursor:pointer}
+  .psum{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#f6f3ec;font-size:14px;line-height:1.7}
+  .psum b{font-size:17px}
+  .pick{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+  .pick .in{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+  .pick .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .pick .hd b{font-size:16px;flex:0 0 auto}
+  .pick .ls{overflow:auto;padding:8px}
+  .pick .op{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font-family:inherit}
+  .pick .op:hover{border-color:var(--brand)}
+  .pick .op b{font-size:15px}
+  .pick .op small{display:block;color:var(--sub);font-size:12px;margin-top:3px;line-height:1.35}
+  .pick .op.dis{opacity:.4;cursor:default}
   .stBtns{display:flex;gap:6px;flex-wrap:wrap}
   .stBtns button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;cursor:pointer}
   .stBtns button.cur{border-color:var(--brand);background:var(--brand-xl);color:var(--brand-d)}
@@ -117,7 +145,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 const CONFIG = {
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyPZmvIqWjap1sOwyXBQU3B3UsYchVbq-XHKD407jj_Ik4dzh3aLSdg5yq0Cs-pBYcL/exec",
   pharmacy: "명진약국",
-  pollSec: 15
+  pollSec: 15,
+  // 금액 계산 (신청 화면 index.html과 같게 맞춰 주세요)
+  shippingFee: 3000,       // 택배비
+  freeShippingFrom: 50000, // 이 금액 이상이면 무료 배송
+  roundTo: 1000            // 상품 금액 올림 단위
 };
 </script>
 <script>
@@ -270,11 +302,130 @@ const CONFIG = {
 
   function chatUrl(r){ return new URL("chat.html?r=" + r["신청번호"] + "_" + r["상담키"], location.href).href; }   // '&' 없이 한 덩어리 (문자에서 잘리지 않게)
 
+  /* ---------- 최종 구성 편집 (체크박스 · 복용법 · 약 추가 · 자동 금액) ---------- */
+  let CATALOG = null, PITEMS = null, AMT_TOUCHED = false;
+  const WHEN = ["아침 식후", "점심 식후", "저녁 식후", "아침·저녁 식후", "자기 전", "아침 공복", "식사와 함께", "아무 때나"];
+  async function loadCatalog(){
+    if (CATALOG) return CATALOG;
+    try { const r = await fetch(CONFIG.APPS_SCRIPT_URL + "?action=products"); const d = await r.json(); CATALOG = d.products || []; }
+    catch (_) { CATALOG = null; }
+    return CATALOG || [];
+  }
+  const catOf = name => (CATALOG || []).find(p => p.name === name);
+  const pppOf = x => { const p = catOf(x.name); return p ? p.pricePerPill : (Number(x.ppp) || 0); };
+  const newItem = (p, daily) => ({ on: true, name: p.name, ing: p.ingredients || "", times: 1, dose: Math.max(1, Number(daily || p.dailyPills) || 1),
+                                   when: /멜라|수면|마그네슘/.test(p.name) ? "저녁 식후" : "아침 식후", how: "물과 함께 드세요", ppp: p.pricePerPill || 0 });
+  // 저장된 상세(JSON) → 없으면 '최종구성'/'AI추천구성' 글에서 제품명을 찾아 만듦
+  function itemsFromRow(r){
+    try { const o = JSON.parse(r["최종구성상세"] || ""); if (o && o.items) return o.items.map(x => Object.assign({ on: true }, x)); } catch (_) {}
+    const text = String(r["최종구성"] || r["AI추천구성"] || "");
+    const names = (CATALOG || []).map(p => p.name).sort((x, y) => y.length - x.length);
+    return text.split(/\n+/).map(s => s.trim()).filter(Boolean).map(line => {
+      const daily = (line.match(/1일\s*(\d+)\s*알/) || [])[1];
+      const nm = names.find(n => line.startsWith(n));
+      if (nm) return newItem(catOf(nm), daily);
+      const name = line.replace(/\s*[—-]\s*하루.*$/, "").replace(/\(.*$/, "").replace(/1일\s*\d+\s*알.*$/, "").trim();
+      return name ? { on: true, name, ing: "", times: 1, dose: Number(daily) || 1, when: "아침 식후", how: "물과 함께 드세요", ppp: 0 } : null;
+    }).filter(Boolean);
+  }
+  function calcProposal(){
+    const days = Number($("#pDays").value) || 30;
+    const raw = (PITEMS || []).filter(x => x.on).reduce((s, x) => s + pppOf(x) * x.times * x.dose * days, 0);
+    const goods = CONFIG.roundTo ? Math.ceil(raw / CONFIG.roundTo - 1e-6) * CONFIG.roundTo : Math.round(raw);   // 1e-6: 소수 오차로 1000원 더 붙는 것 방지
+    const ship = !goods ? 0 : (CONFIG.freeShippingFrom && goods >= CONFIG.freeShippingFrom) ? 0 : CONFIG.shippingFee;
+    return { days, goods, ship, total: goods + ship };
+  }
+  function renderProposal(){
+    const box = $("#pList"); if (!box) return;
+    const days = Number($("#pDays").value) || 30;
+    box.innerHTML = (PITEMS || []).map((x, i) => {
+      const ppp = pppOf(x), daily = x.times * x.dose;
+      const opt = (n, v) => Array.from({ length: n }, (_, k) => `<option ${k + 1 === v ? "selected" : ""}>${k + 1}</option>`).join("");
+      return `<div class="pi ${x.on ? "" : "off"}" data-i="${i}">
+        <label class="ck"><input type="checkbox" data-f="on" ${x.on ? "checked" : ""}></label>
+        <div class="pm"><b>${esc(x.name)}</b><small>${esc(x.ing || "")}${!catOf(x.name) ? ' · <span style="color:#b3261e">제품표에 없음(이전 단가로 계산)</span>' : ""}</small>
+          <div class="pf">하루 <select data-f="times">${opt(3, x.times)}</select>번 × 1회 <select data-f="dose">${opt(4, x.dose)}</select>알
+            <input class="w" data-f="when" list="whenList" value="${esc(x.when || "")}" placeholder="복용 시점">
+            <input class="h" data-f="how" value="${esc(x.how || "")}" placeholder="복용 방법 (예: 물과 함께)"></div></div>
+        <div class="pp">하루 ${daily}알<b>${ppp ? won(Math.round(ppp * daily * days)) : "단가 없음"}</b></div>
+        <button type="button" class="del" data-del="${i}" title="빼기">✕</button></div>`;
+    }).join("") + `<datalist id="whenList">${WHEN.map(w => `<option value="${w}">`).join("")}</datalist>` || "";
+    if (!(PITEMS || []).length) box.innerHTML = '<div class="empty" style="padding:12px">아래 [＋ 약 추가하기]로 제품을 넣어 주세요.</div>';
+    updateSum();
+  }
+  function updateSum(){
+    const s = calcProposal(), n = (PITEMS || []).filter(x => x.on).length;
+    $("#pSum").innerHTML = `체크된 제품 ${n}개 · ${s.days}일분<br>상품 ${won(s.goods)} + 택배비 ${s.ship ? won(s.ship) : "무료"} = <b>${won(s.total)}</b>` +
+      (AMT_TOUCHED ? ' <span style="color:#b3261e;font-size:12.5px">(보낼 금액은 직접 입력한 값)</span>' : "");
+    if (!AMT_TOUCHED) $("#pAmt").value = s.total || "";
+  }
+  async function initProposal(r, saved){
+    AMT_TOUCHED = saved ? !!saved.amtTouched : false;
+    if (saved && saved.items) { PITEMS = saved.items; renderProposal(); if (saved.amt) $("#pAmt").value = saved.amt; }
+    const code = r["신청번호"];
+    await loadCatalog();
+    if (!CUR || CUR.code !== code) return;
+    if (!(saved && saved.items)) {
+      PITEMS = itemsFromRow(r);
+      // 이미 보낸 금액이 자동 계산과 다르면(할인 등) 그 금액을 유지
+      const sent = Number(r["최종금액"]) || 0;
+      if (sent && r["최종구성상세"] && sent !== calcProposal().total) AMT_TOUCHED = true;
+    }
+    renderProposal();
+    if (AMT_TOUCHED && !(saved && saved.amt)) $("#pAmt").value = Number(r["최종금액"]) || $("#pAmt").value;
+  }
+  function openPicker(){
+    if (!CATALOG || !CATALOG.length) { alert("제품표를 불러오지 못했어요. 구글시트 '제품표'에서 판매중 체크와 가격을 확인해 주세요."); return; }
+    const wrap = document.createElement("div"); wrap.className = "pick";
+    wrap.innerHTML = `<div class="in"><div class="hd"><b>약 추가하기</b><input id="pkQ" placeholder="제품명·성분·고민으로 찾기"><button class="lnk" id="pkX">닫기</button></div><div class="ls" id="pkL"></div></div>`;
+    document.body.appendChild(wrap);
+    const draw = () => {
+      const q = $("#pkQ").value.trim().toLowerCase();
+      const have = new Set((PITEMS || []).map(x => x.name));
+      $("#pkL").innerHTML = CATALOG.filter(p => !q || (p.name + p.ingredients + p.concerns).toLowerCase().includes(q)).map(p => {
+        const has = have.has(p.name);
+        return `<button type="button" class="op ${has ? "dis" : ""}" data-n="${esc(p.name)}" ${has ? "disabled" : ""}><b>${esc(p.name)}</b>${has ? " <span style='font-size:12px'>(이미 있음)</span>" : ""}
+          <small>${esc(p.ingredients || "")}</small><small>대응: ${esc(p.concerns || "-")} · 1일 ${p.dailyPills}알 · 하루 ${won(Math.round(p.pricePerPill * p.dailyPills))}</small></button>`;
+      }).join("") || '<div class="empty" style="padding:16px">찾는 제품이 없어요.</div>';
+    };
+    draw();
+    $("#pkQ").addEventListener("input", draw);
+    const close = () => wrap.remove();
+    $("#pkX").onclick = close;
+    wrap.addEventListener("click", e => {
+      if (e.target === wrap) return close();
+      const b = e.target.closest(".op"); if (!b || b.disabled) return;
+      PITEMS = PITEMS || []; PITEMS.push(newItem(catOf(b.dataset.n)));
+      close(); renderProposal(); toast("추가했어요 — 금액에 반영됐어요");
+    });
+    setTimeout(() => $("#pkQ").focus(), 30);
+  }
+  function bindProposal(){
+    const box = $("#pList");
+    box.addEventListener("input", e => {
+      const row = e.target.closest(".pi"); if (!row) return;
+      const x = PITEMS[+row.dataset.i], f = e.target.dataset.f;
+      if (f === "on") { x.on = e.target.checked; row.classList.toggle("off", !x.on); updateSum(); return; }
+      if (f === "times" || f === "dose") { x[f] = Number(e.target.value); renderProposal(); return; }
+      if (f === "when" || f === "how") x[f] = e.target.value;
+    });
+    box.addEventListener("click", e => {
+      const d = e.target.closest("[data-del]"); if (!d) return;
+      const x = PITEMS[+d.dataset.del];
+      if (confirm(`'${x.name}'을(를) 목록에서 뺄까요?\n(잠깐 빼기만 하려면 체크박스를 해제하세요)`)) { PITEMS.splice(+d.dataset.del, 1); renderProposal(); }
+    });
+    $("#addProd").onclick = openPicker;
+    $("#pDays").addEventListener("change", renderProposal);
+    $("#pAmt").addEventListener("input", () => { AMT_TOUCHED = true; updateSum(); });
+    $("#pAuto").onclick = () => { AMT_TOUCHED = false; updateSum(); };
+  }
+
   function renderCase(d, keepInputs){
     const prevCode = CUR && CUR.code;
     const saved = keepInputs && prevCode === d.code ? {
       reply: $("#reply") && $("#reply").value, memo: $("#memoTx") && $("#memoTx").value,
-      items: $("#pItems") && $("#pItems").value, amt: $("#pAmt") && $("#pAmt").value, pack: $("#packTx") && $("#packTx").value,
+      items: PITEMS ? JSON.parse(JSON.stringify(PITEMS)) : null, amtTouched: AMT_TOUCHED, days: $("#pDays") && $("#pDays").value,
+      amt: $("#pAmt") && $("#pAmt").value, pack: $("#packTx") && $("#packTx").value,
       inv: $("#invTx") && $("#invTx").value } : null;
     CUR = d; const r = d.row;
     const url = chatUrl(r), phone = String(r["연락처"] || "");
@@ -338,13 +489,17 @@ const CONFIG = {
 
           <div class="box">
             <h3>📋 최종 구성 안내 (약사 결정)</h3>
-            <textarea id="pItems" style="min-height:110px">${esc(r["최종구성"] || r["AI추천구성"] || "")}</textarea>
+            <div class="sub">체크된 제품만 보내져요. 복용 횟수·시점·방법은 고객 화면에 그대로 보여요.</div>
+            <div id="pList"><div class="empty" style="padding:12px">제품 목록을 불러오는 중…</div></div>
+            <button type="button" class="addP" id="addProd">＋ 약 추가하기</button>
+            <div class="psum" id="pSum"></div>
             <div class="row" style="margin-top:8px">
-              <select id="pDays"><option value="30">30일분</option><option value="60">60일분</option></select>
+              <select id="pDays" style="flex:0 0 100px"><option value="30">30일분</option><option value="60">60일분</option></select>
               <input id="pAmt" inputmode="numeric" placeholder="최종 금액 (택배비 포함)" value="${esc(r["최종금액"] || r["예상금액"] || "")}">
               <button class="go" id="proposeBtn">고객에게 보내기</button>
             </div>
-            <div class="sub">보내면 상담방에 구성·금액 카드가 뜨고, 고객이 [이 구성으로 진행]을 누르면 입금 안내가 나갑니다.</div>
+            <div class="sub">금액은 자동 계산돼요. 할인 등으로 직접 고치면 그 금액으로 보내져요 <button type="button" class="lnk" id="pAuto" style="padding:2px 8px;font-size:12px">자동 계산으로 되돌리기</button></div>
+            <div class="sub">보내면 상담방에 구성·금액 카드가 뜨고, 고객이 [이 구성으로 진행]을 누르면 입금 안내가 나가요. 이미 진행 중이어도 다시 보내면 바뀐 점(추가·제외·금액)이 함께 안내돼요.</div>
           </div>
 
           <div class="box">
@@ -365,7 +520,9 @@ const CONFIG = {
         </div>
       </div>`;
     $("#pDays").value = String(r["기간(일)"] || 30);
-    if (saved) { $("#reply").value = saved.reply || ""; $("#memoTx").value = saved.memo || ""; $("#pItems").value = saved.items; $("#pAmt").value = saved.amt; $("#packTx").value = saved.pack || ""; $("#invTx").value = saved.inv || ""; }
+    if (saved && saved.days) $("#pDays").value = saved.days;
+    initProposal(r, saved);
+    if (saved) { $("#reply").value = saved.reply || ""; $("#memoTx").value = saved.memo || ""; $("#pAmt").value = saved.amt; $("#packTx").value = saved.pack || ""; $("#invTx").value = saved.inv || ""; }
     const th = $("#thread"); th.scrollTop = th.scrollHeight;
     bindCase();
     renderList(LIST.map(x => x.code === d.code ? Object.assign({}, x, { status: d.status, unread: false }) : x));
@@ -373,6 +530,7 @@ const CONFIG = {
 
   function bindCase(){
     const code = CUR.code;
+    bindProposal();
     const run = async (btn, body, ok, notify) => {
       btn.disabled = true;
       try {
@@ -394,10 +552,15 @@ const CONFIG = {
     bindNotify(CUR.row);
     $("#memoBtn").onclick = e => { const t = $("#memoTx").value.trim(); if (t) run(e.target, { action: "a_memo", channel: $("#memoCh").value, text: t }, "기록했어요"); };
     $("#proposeBtn").onclick = e => {
-      const items = $("#pItems").value.trim(), amount = Number($("#pAmt").value.replace(/\D/g, ""));
+      const on = (PITEMS || []).filter(x => x.on);
+      if (!on.length) { alert("보낼 제품을 하나 이상 체크해 주세요."); return; }
+      const sum = calcProposal();
+      const items = on.map(x => `${x.name} — 하루 ${x.times}번, 1회 ${x.dose}알${x.when ? " (" + x.when + ")" : ""}${x.how ? " · " + x.how : ""}`).join("\n");
+      const amount = Number($("#pAmt").value.replace(/\D/g, ""));
+      const detail = JSON.stringify({ goods: sum.goods, ship: sum.ship, items: on.map(x => ({ name: x.name, ing: x.ing, times: x.times, dose: x.dose, when: x.when, how: x.how, ppp: pppOf(x) })) });
       if (!items || !amount) { toast("구성과 금액을 입력하세요"); return; }
       if (confirm(`고객에게 최종 구성을 보낼까요?\n\n${items}\n\n${won(amount)} (${$("#pDays").value}일분)`))
-        run(e.target, { action: "a_propose", items, amount, days: Number($("#pDays").value) }, "구성을 보냈어요", { kind: "propose" });
+        run(e.target, { action: "a_propose", items, detail, amount, days: Number($("#pDays").value) }, "구성을 보냈어요", { kind: "propose" });
     };
     $("#packBtn").onclick = e => { const t = $("#packTx").value.trim(); if (t) run(e.target, { action: "a_pack", note: t }, "소분 기록 저장"); };
     $("#stBtns").onclick = e => {

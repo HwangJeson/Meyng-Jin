@@ -42,6 +42,22 @@
   .card{background:#fff;border:1.5px solid var(--brand-line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 4px 14px rgba(15,107,85,.07)}
   .card h3{margin:0 0 8px;font-size:17px;font-weight:800}
   .card .items{white-space:pre-wrap;font-size:15px;line-height:1.55;background:var(--brand-xl);border-radius:12px;padding:10px 12px}
+  .rx{list-style:none;margin:0;padding:0}
+  .rx li{display:flex;gap:10px;padding:11px 2px;border-bottom:1px solid #eee8da}
+  .rx li:last-child{border-bottom:0}
+  .rx .ok{flex:0 0 22px;height:22px;border-radius:6px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;margin-top:1px}
+  .rx b{display:block;font-size:15.5px;line-height:1.35}
+  .rx .dz{display:inline-block;margin-top:5px;font-size:13.5px;font-weight:700;color:var(--brand-d);background:var(--brand-xl);border-radius:8px;padding:3px 8px}
+  .rx .hw{font-size:13.5px;color:#444;margin-top:4px}
+  .rx small{display:block;font-size:12px;color:var(--sub);margin-top:3px;line-height:1.4}
+  .bill{margin-top:8px;font-size:14px;color:var(--sub);line-height:1.7}
+  .bill div{display:flex;justify-content:space-between}
+  .bill .t{color:var(--ink);font-weight:800;font-size:16px;border-top:1px solid #eee8da;padding-top:6px;margin-top:4px}
+  details.my{margin:14px 0}
+  details.my summary{cursor:pointer;font-weight:800;font-size:15px;padding:12px 14px;background:#fff;border:1.5px solid var(--brand-line);border-radius:14px;list-style:none}
+  details.my summary::-webkit-details-marker{display:none}
+  details.my[open] summary{border-radius:14px 14px 0 0;border-bottom:0}
+  details.my .bd{background:#fff;border:1.5px solid var(--brand-line);border-top:0;border-radius:0 0 14px 14px;padding:4px 14px 12px}
   .card .amt{font-size:22px;font-weight:800;color:var(--brand);margin:10px 0 4px}
   .card p{margin:6px 0;font-size:14px;color:var(--sub);line-height:1.5}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:0;border-radius:999px;background:var(--cta);
@@ -237,11 +253,25 @@ const CONFIG = {
         : `<div class="msg ph"><div class="who">약사</div><div class="bb">${esc(m.text)}</div><div class="tm">${esc(tm)}</div></div>`;
     });
 
+    // 복용 목록 (체크 표시 · 제품명 · 복용 횟수 · 시점 · 방법)
+    const rxList = p => (p.detail && p.detail.items && p.detail.items.length)
+      ? `<ul class="rx">${p.detail.items.map(x => `<li><span class="ok">✓</span><div><b>${esc(x.name)}</b>
+          <span class="dz">하루 ${x.times}번 · 1회 ${x.dose}알${x.when ? " · " + esc(x.when) : ""}</span>
+          ${x.how ? `<div class="hw">${esc(x.how)}</div>` : ""}${x.ing ? `<small>${esc(x.ing)}</small>` : ""}</div></li>`).join("")}</ul>`
+      : `<div class="items">${esc(p.items)}</div>`;
+    const bill = p => (p.detail && p.detail.goods) ? `<div class="bill"><div><span>상품 (${p.days || 30}일분)</span><span>${won(p.detail.goods)}</span></div>
+        <div><span>택배비</span><span>${p.detail.ship ? won(p.detail.ship) : "무료"}</span></div>
+        ${p.amount !== p.detail.goods + p.detail.ship ? `<div><span>약국 조정</span><span>${won(p.amount - p.detail.goods - p.detail.ship)}</span></div>` : ""}
+        <div class="t"><span>합계</span><span>${won(p.amount)}</span></div></div>` : `<div class="amt">${won(p.amount)}</div>`;
+    // 진행 중에도 내가 먹는 구성을 언제든 볼 수 있게
+    if (d.proposal && d.status !== "구성확인대기" && d.status !== "해지") {
+      html += `<details class="my"><summary>💊 내 복용 안내 (${d.proposal.days || 30}일분) ▾</summary><div class="bd">${rxList(d.proposal)}</div></details>`;
+    }
     // 최종 구성 확인 카드
     if (d.proposal && d.status === "구성확인대기") {
       html += `<div class="card"><h3>📋 약사가 정한 최종 구성</h3>
-        <div class="items">${esc(d.proposal.items)}</div>
-        <div class="amt">${won(d.proposal.amount)}</div>
+        ${rxList(d.proposal)}
+        ${bill(d.proposal)}
         <p>${d.proposal.days ? d.proposal.days + "일분 · " : ""}택배비 포함 금액이에요. 궁금한 점은 확인 전에 메시지로 물어보셔도 돼요.</p>
         <button class="btn" id="acceptBtn">이 구성으로 진행할게요</button></div>`;
     }

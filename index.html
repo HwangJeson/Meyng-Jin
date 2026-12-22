@@ -1153,7 +1153,7 @@ const CONFIG = {
   function priceOf(items, days){
     const raw = items.reduce((s, p) => s + dayCost(p) * days, 0);
     const r = CONFIG.combo.roundTo;
-    return r ? Math.ceil(raw / r) * r : Math.round(raw);
+    return r ? Math.ceil(raw / r - 1e-6) * r : Math.round(raw);   // 1e-6: 소수 오차로 1000원 더 붙는 것 방지
   }
   function planInfo(id, days){
     const combo = buildCombo();
