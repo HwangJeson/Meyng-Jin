@@ -104,6 +104,7 @@
     background:var(--brand-d);color:#fff;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:var(--cta-shadow)}
   .chCta small{display:block;text-align:center;font-size:12px;color:var(--sub);margin-top:6px}
   body.ch .bar{display:none}
+  body.closed .bar, body.closed .chCta{display:none !important}
   body.ch .chCta{display:block}
   .secTitle{font-size:13px;font-weight:800;color:var(--sub);margin:16px 4px 4px;letter-spacing:.02em}
   .notice{font-size:12.5px;color:var(--sub);text-align:center;margin:16px 6px 0;line-height:1.5}
@@ -173,7 +174,7 @@ const CONFIG = {
     { label: "구성 확인", st: ["구성확인대기"] },
     { label: "결제", st: ["결제요청", "입금확인대기"] },
     { label: "소분·포장", st: ["입금확인", "소분·검수완료"] },
-    { label: "발송", st: ["발송완료"] }
+    { label: "발송", st: ["발송완료", "수령완료", "보관완료"] }
   ];
   let state = null, lastSig = "", busy = false;
   // 본인 확인: 신청할 때 적은 전화번호 뒤 4자리 (이 기기에 한 번 확인되면 기억)
@@ -234,7 +235,7 @@ const CONFIG = {
     if (CH_ON) bootChannel(d);
     const idx = STEPS.findIndex(s => s.st.includes(d.status));
     $("#track").innerHTML = STEPS.map((s, i) =>
-      `<div class="${i < idx || d.status === "발송완료" ? "done" : i === idx ? "now" : ""}">${s.label}</div>`).join("");
+      `<div class="${i < idx || ["발송완료", "수령완료", "보관완료"].includes(d.status) ? "done" : i === idx ? "now" : ""}">${s.label}</div>`).join("");
     if (d.status === "해지") $("#track").innerHTML = '<div class="now" style="flex:1">상담이 종료되었어요</div>';
 
     const sig = JSON.stringify([d.status, d.messages.length, d.proposal, d.paid, d.invoice]);
@@ -295,7 +296,13 @@ const CONFIG = {
         <button class="btn" id="payBtn">입금했어요</button></div>`;
     }
     if (d.status === "입금확인대기") html += `<div class="card"><h3>⏳ 입금 확인 중이에요</h3><p>약사가 통장을 확인하면 소분·포장을 시작해요. 입금자명: ${esc(d.paid ? d.paid.payer : "")}</p></div>`;
-    if (d.status === "발송완료" && d.invoice) html += `<div class="card"><h3>🚚 발송 완료</h3><p>송장번호</p><div class="amt">${esc(d.invoice)}</div><p>복용 중 불편한 점이 있으면 언제든 이곳에 남겨 주세요.</p></div>`;
+    if (d.status === "발송완료") html += `<div class="card"><h3>🚚 발송 완료</h3>${d.invoice ? `<p>송장번호</p><div class="amt">${esc(d.invoice)}</div>` : ""}
+        <p>택배를 받으셨으면 아래 버튼을 눌러 주세요. 복용 중 불편한 점은 언제든 이곳에 남겨 주세요.</p>
+        <button class="btn" id="gotBtn">📦 잘 받았어요</button></div>`;
+    if (d.status === "수령완료") html += `<div class="card"><h3>📦 받으신 것을 확인했어요</h3><p>${d.received ? esc(d.received) + " 수령 · " : ""}복용 중 불편한 점이 있으면 언제든 이곳에 남겨 주세요.</p></div>`;
+    if (d.status === "보관완료") html += `<div class="card"><h3>✅ 이번 상담이 마무리되었어요</h3><p>상담 내용은 약국에 안전하게 보관했어요. 위 <b>💊 내 복용 안내</b>에서 드시는 방법을 언제든 다시 볼 수 있어요.</p>
+        <p>다시 주문하시거나 궁금한 점은 약국(${esc(CONFIG.tel)})으로 연락하시거나, 처음 화면에서 새로 신청해 주세요.</p></div>`;
+    document.body.classList.toggle("closed", ["보관완료", "해지"].includes(d.status));
     html += '<p class="notice">건강기능식품은 의약품이 아니며, 질병의 예방·치료를 위한 것이 아닙니다.<br>이 상담방의 대화는 상담 기록으로 약국에 보관됩니다.</p>';
     $("#main").innerHTML = html;
     bindCards();
@@ -303,6 +310,12 @@ const CONFIG = {
   }
 
   function bindCards(){
+    const got = $("#gotBtn");
+    if (got) got.onclick = async () => {
+      got.disabled = true; got.textContent = "보내는 중…";
+      try { const d = await api({ action: "received" }); if (d.ok) render(d); else throw 0; }
+      catch (_) { got.disabled = false; got.textContent = "📦 잘 받았어요"; alert("전송에 실패했어요. 잠시 후 다시 눌러 주세요."); }
+    };
     const acc = $("#acceptBtn");
     if (acc) acc.onclick = async () => {
       acc.disabled = true; acc.textContent = "보내는 중…";

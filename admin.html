@@ -161,16 +161,17 @@ const CONFIG = {
   let LIST = [], CUR = null, TAB = "진행중";
 
   const TABS = {
-    "진행중": s => !["발송완료", "해지"].includes(s),
+    "진행중": s => !["발송완료", "수령완료", "보관완료", "해지"].includes(s),
     "상담대기": s => s === "상담대기",
     "상담·확인": s => ["상담중", "구성확인대기"].includes(s),
     "결제": s => ["결제요청", "입금확인대기"].includes(s),
     "소분·발송": s => ["입금확인", "소분·검수완료"].includes(s),
-    "완료": s => ["발송완료", "해지"].includes(s),
+    "보관 대기": s => ["발송완료", "수령완료"].includes(s),
+    "완료": s => ["보관완료", "해지"].includes(s),
     "전체": () => true
   };
   const badgeCls = s => ({ "상담대기": "wait", "상담중": "talk", "구성확인대기": "talk", "결제요청": "pay", "입금확인대기": "pay",
-                           "입금확인": "pack", "소분·검수완료": "pack", "발송완료": "done", "해지": "done" }[s] || "");
+                           "입금확인": "pack", "소분·검수완료": "pack", "발송완료": "pack", "수령완료": "pack", "보관완료": "done", "해지": "done" }[s] || "");
 
   async function api(body){
     const r = await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -505,7 +506,7 @@ const CONFIG = {
           <div class="box">
             <h3>📦 진행 상태 · 소분 기록</h3>
             <div class="stBtns" id="stBtns">
-              ${["결제요청", "입금확인", "소분·검수완료", "발송완료", "해지"].map(s => `<button data-s="${s}" class="${s === st ? "cur" : ""}">${s}</button>`).join("")}
+              ${["결제요청", "입금확인", "소분·검수완료", "발송완료", "수령완료", "해지"].map(s => `<button data-s="${s}" class="${s === st ? "cur" : ""}">${s}</button>`).join("")}
             </div>
             <div class="sub" style="margin-top:12px">소분·검수 기록 (제품별 로트번호·소비기한·검수 메모)</div>
             <div class="row" style="align-items:flex-start">
@@ -513,6 +514,11 @@ const CONFIG = {
               <button class="go" id="packBtn">기록</button>
             </div>
             ${r["소분기록"] ? `<div class="alert" style="background:var(--brand-xl);border-color:var(--brand-line);margin-top:8px">${esc(r["소분기록"])}</div>` : ""}
+            ${["발송완료", "수령완료"].includes(st) ? `<div class="alert" style="background:#f3ecd9;border-color:#e3d6b5;margin-top:12px;white-space:normal;color:var(--ink)">
+              <b>고객이 약을 받았다면 마무리해 주세요.</b><br>
+              <span style="font-size:13px">상담 기록 전체를 PDF로 구글 드라이브에 저장하고, '판매리스트' 탭에 정리한 뒤, '상담기록' 탭에서 이 고객 대화를 지워요.${r["수령일"] ? " (수령일 " + esc(r["수령일"]).slice(0, 10) + ")" : " 수령일은 오늘로 기록돼요."}</span>
+              <button class="go" id="archiveBtn" style="display:block;width:100%;margin-top:8px">🗄 완료 처리 · 기록 보관</button></div>` : ""}
+            ${st === "보관완료" ? `<div class="alert" style="background:var(--brand-xl);border-color:var(--brand-line);margin-top:12px">🗄 보관 완료 — <a href="${esc(d.archived || r["보관파일"] || "#")}" target="_blank" rel="noopener">상담 기록 파일 열기</a> · 판매리스트 탭에 정리됨</div>` : ""}
             <div class="sub" style="margin-top:12px">발송완료 시 송장번호</div>
             <input id="invTx" placeholder="송장번호" value="${esc(r["송장번호"] || "")}">
             ${r["입금자명"] ? `<div class="sub" style="margin-top:10px">💳 입금자명 <b>${esc(r["입금자명"])}</b> · 현금영수증 ${esc(r["현금영수증"] || "-")} ${esc(r["현금영수증번호"] || "")}</div>` : ""}
@@ -561,6 +567,12 @@ const CONFIG = {
       if (!items || !amount) { toast("구성과 금액을 입력하세요"); return; }
       if (confirm(`고객에게 최종 구성을 보낼까요?\n\n${items}\n\n${won(amount)} (${$("#pDays").value}일분)`))
         run(e.target, { action: "a_propose", items, detail, amount, days: Number($("#pDays").value) }, "구성을 보냈어요", { kind: "propose" });
+    };
+    const ab = $("#archiveBtn");
+    if (ab) ab.onclick = e => {
+      if (!confirm("완료 처리할까요?\n\n① 상담 기록 전체를 PDF로 구글 드라이브에 저장\n② '판매리스트' 탭에 한 줄 정리\n③ '상담기록' 탭에서 이 고객 대화 삭제 (PDF에는 남아요)\n\n처리 후에는 고객이 상담방에 새 메시지를 보낼 수 없어요.")) return;
+      e.target.textContent = "보관 중… (10초쯤 걸려요)";
+      run(e.target, { action: "a_archive" }, "보관 완료 — 판매리스트에 정리했어요");
     };
     $("#packBtn").onclick = e => { const t = $("#packTx").value.trim(); if (t) run(e.target, { action: "a_pack", note: t }, "소분 기록 저장"); };
     $("#stBtns").onclick = e => {
