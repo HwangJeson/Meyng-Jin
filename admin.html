@@ -145,6 +145,7 @@ const CONFIG = {
       body: JSON.stringify(Object.assign({ key: KEY }, body)) });
     const d = await r.json();
     if (!d.ok && d.error === "admin") { logout("비밀번호가 맞지 않아요."); throw new Error("admin"); }
+    if (!d.ok && d.error === "weak") { logout("비밀번호가 너무 짧아요. 구글시트 메뉴 [구독관리 → ④ 약사용 화면 비밀번호 정하기]에서 10자 이상(영문+숫자)으로 바꾼 뒤 새 비밀번호로 들어와 주세요."); throw new Error("admin"); }
     if (!d.ok && d.error === "locked") { logout("비밀번호를 여러 번 틀려 10분간 잠겼어요. 잠시 후 다시 시도해 주세요."); throw new Error("admin"); }
     return d;
   }
@@ -300,7 +301,7 @@ const CONFIG = {
               <a href="tel:${esc(phone.replace(/\D/g, ""))}">📞 전화</a>
               <button id="linkSms">✉️ 상담방 링크 문자</button>
               <button id="copyUrl">상담방 주소 복사</button>
-              <a href="${esc(url)}" target="_blank" rel="noopener">고객 화면 보기</a>
+              <a href="${esc(url)}" target="_blank" rel="noopener" id="viewCust">고객 화면 보기</a>
               <button id="printRec">📄 상담 기록 인쇄</button>
               <a href="https://desk.channel.io/" target="_blank" rel="noopener">💬 채널톡에서 대화</a>
             </div>
@@ -383,6 +384,9 @@ const CONFIG = {
       btn.disabled = false;
     };
     $("#printRec").onclick = () => printRecord(CUR);
+    $("#viewCust").addEventListener("click", () => {   // 약사는 본인 확인 없이 바로 보기 (같은 사이트라 이 브라우저에만 저장)
+      try { localStorage.setItem("mj_p4_" + CUR.row["신청번호"], String(CUR.row["연락처"] || "").replace(/\D/g, "").slice(-4)); } catch (_) {}
+    });
     $("#copyUrl").onclick = () => { const u = chatUrl(CUR.row); navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast("복사했어요")) : prompt("상담방 주소", u); };
     $("#sendBtn").onclick = e => { const t = $("#reply").value.trim(); if (t) run(e.target, { action: "a_send", text: t }, "보냈어요", { kind: "reply" }); };
     $("#smsQuick").onclick = () => { NOTIFY = { code, kind: "reply" }; renderCase(CUR); };
